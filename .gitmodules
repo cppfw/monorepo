@@ -130,3 +130,7 @@
 	path = repos/ruis-render-vulkan
 	url = ../ruis-render-vulkan
 	branch = main
+[submodule "repos/ruis-render-directx"]
+	path = repos/ruis-render-directx
+	url = ../ruis-render-directx
+	branch = main
