@@ -7,6 +7,8 @@ description: Run a built application. Use when you need to execute an applicatio
 
 ## Via CMake run target
 
+This is the **preferred** way to run an app. Prefer this over running directly.
+
 `cmake --build out/<preset> --target run-<app-name> --parallel`
 
 - To find the run target name, list all targets: `cmake --build out/<preset> --target help` (look for `run-...`).
@@ -14,6 +16,8 @@ description: Run a built application. Use when you need to execute an applicatio
 - Running blocks while the app is alive (e.g. GUI event loop).
 
 ## Running directly
+
+Only use this when the CMake run target is unavailable or unsuitable.
 
 `out/<preset>/exe/<app-name>/<app-name> [args...]`
 
