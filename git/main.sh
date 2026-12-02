@@ -103,7 +103,8 @@ switch_to_main() {
 
 # Run switch_to_main for every given directory, at most JOBS in parallel.
 # Output is captured per repo and printed in the original order afterwards.
-# Sets the global parallel_failed to the number of repos that failed.
+# Sets the global parallel_failed to the number of repos that failed, and
+# appends each failed repo's path to the global failed_repos list.
 parallel_repos() {
     local -a dirs=()
     local d
@@ -137,6 +138,7 @@ parallel_repos() {
         [[ -f "$tmp/$idx.out" ]] && cat "$tmp/$idx.out"
         if [[ -f "$tmp/$idx.code" && "$(cat "$tmp/$idx.code")" != "0" ]]; then
             failure_count=$((failure_count + 1))
+            failed_repos+=("${d%/}")
         fi
         idx=$((idx + 1))
     done
@@ -146,6 +148,7 @@ parallel_repos() {
 }
 
 failed=0
+failed_repos=()
 
 echo "=============================="
 printf "=== ${YELLOW}monorepo switch to main${NC} ===\n"
@@ -157,9 +160,11 @@ if switch_to_main "."; then
     else
         printf "  ${RED}skipped (git submodule update --init failed)${NC}\n"
         failed=$((failed + 1))
+        failed_repos+=("monorepo submodule init")
     fi
 else
     failed=$((failed + 1))
+    failed_repos+=("monorepo")
 fi
 
 echo "=============================="
@@ -176,8 +181,12 @@ echo ""
 parallel_repos apps/*/
 failed=$((failed + parallel_failed))
 
+echo ""
 if [[ "$failed" -eq 0 ]]; then
     printf "${GREEN}all repositories on main${NC}\n"
 else
-    printf "${YELLOW}%d repository(ies) need attention${NC}\n" "$failed"
+    printf "${YELLOW}%d repository(ies) failed to switch to latest main:${NC}\n" "$failed"
+    for r in "${failed_repos[@]}"; do
+        printf "  ${RED}- %s${NC}\n" "$r"
+    done
 fi
