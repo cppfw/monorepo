@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.." || exit 1
 usage() {
     cat <<'EOF'
 main.sh — switch every repository to the main branch at its latest commit:
-the monorepo itself, each repository under repos/, and each application
+the monorepo itself, each repo under repos/, and each application
 under apps/.
 
 Repos with uncommitted/untracked changes are still attempted; if the
@@ -18,22 +18,52 @@ fast-forward fails (e.g. a change would be overwritten), the repo is skipped.
 
 Usage: main.sh [options]
 Options:
-  -h, --help    show this help and exit
+  -h, --help       show this help and exit
+  -j, --jobs <n>   repositories to update in parallel (default: nproc)
 EOF
 }
 
-for arg in "$@"; do
-    case "$arg" in
+JOBS="$(nproc 2>/dev/null || echo 4)"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
         -h|--help) usage; exit 0 ;;
-        *) echo "unknown option: $arg" >&2; usage >&2; exit 1 ;;
+        -j|--jobs)
+            [[ -n "${2:-}" ]] || { echo "error: -j/--jobs requires an argument" >&2; usage >&2; exit 1; }
+            JOBS="$2"; shift 2 ;;
+        --jobs=*)
+            JOBS="${1#--jobs=}"; shift ;;
+        *) echo "unknown option: $1" >&2; usage >&2; exit 1 ;;
     esac
 done
+
+if [[ ! "$JOBS" =~ ^[0-9]+$ ]] || [[ "$JOBS" -lt 1 ]]; then
+    echo "error: --jobs must be a positive integer (got: $JOBS)" >&2
+    exit 1
+fi
 
 YELLOW='\033[1;33m'
 PURPLE='\033[0;35m'
 GREEN='\033[1;32m'
 RED='\033[1;31m'
 NC='\033[0m'
+
+# version_ge A B — true when A >= B (numeric version comparison)
+version_ge() {
+    [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" == "$1" ]]
+}
+
+# git submodule update --init --jobs <n> parallelizes clones of missing
+# submodules; check git support before using it (added in git 2.14).
+GIT_VERSION="$(git --version 2>&1 | awk '{print $3}')"
+SUBMODULE_JOBS_FLAG=()
+if [[ -n "$GIT_VERSION" ]] \
+   && version_ge "$GIT_VERSION" "2.14.0" \
+   && git help submodule 2>/dev/null | grep -q -- '--jobs'; then
+    SUBMODULE_JOBS_FLAG=(--jobs "$JOBS")
+else
+    printf "${YELLOW}note: git %s has no 'git submodule update --jobs' support; submodule clones will be serial${NC}\n\n" \
+        "${GIT_VERSION:-unknown}"
+fi
 
 switch_to_main() {
     local dir="$1"
@@ -71,6 +101,50 @@ switch_to_main() {
     return 0
 }
 
+# Run switch_to_main for every given directory, at most JOBS in parallel.
+# Output is captured per repo and printed in the original order afterwards.
+# Sets the global parallel_failed to the number of repos that failed.
+parallel_repos() {
+    local -a dirs=()
+    local d
+    for d in "$@"; do
+        [[ -e "$d/.git" ]] && dirs+=("$d")
+    done
+    parallel_failed=0
+    [[ ${#dirs[@]} -eq 0 ]] && return 0
+
+    local tmp
+    tmp="$(mktemp -d)"
+    local idx=0
+    for d in "${dirs[@]}"; do
+        (
+            if switch_to_main "$d" > "$tmp/$idx.out" 2>&1; then
+                echo 0 > "$tmp/$idx.code"
+            else
+                echo 1 > "$tmp/$idx.code"
+            fi
+        ) &
+        while [[ "$(jobs -rp 2>/dev/null | wc -l)" -ge "$JOBS" ]]; do
+            sleep 0.1
+        done
+        idx=$((idx + 1))
+    done
+    wait
+
+    local failure_count=0
+    idx=0
+    for d in "${dirs[@]}"; do
+        [[ -f "$tmp/$idx.out" ]] && cat "$tmp/$idx.out"
+        if [[ -f "$tmp/$idx.code" && "$(cat "$tmp/$idx.code")" != "0" ]]; then
+            failure_count=$((failure_count + 1))
+        fi
+        idx=$((idx + 1))
+    done
+    rm -rf "$tmp"
+    parallel_failed=$failure_count
+    return 0
+}
+
 failed=0
 
 echo "=============================="
@@ -78,7 +152,7 @@ printf "=== ${YELLOW}monorepo switch to main${NC} ===\n"
 echo ""
 
 if switch_to_main "."; then
-    if git submodule update --init; then
+    if git submodule update --init "${SUBMODULE_JOBS_FLAG[@]}"; then
         printf "  ${GREEN}submodules initialized${NC}\n"
     else
         printf "  ${RED}skipped (git submodule update --init failed)${NC}\n"
@@ -89,22 +163,18 @@ else
 fi
 
 echo "=============================="
-printf "=== ${YELLOW}repos switch to main${NC} ===\n"
+printf "=== ${YELLOW}repos switch to main (parallel, -j %s)${NC} ===\n" "$JOBS"
 echo ""
 
-for d in repos/*/; do
-    [[ -e "$d/.git" ]] || continue
-    switch_to_main "$d" || failed=$((failed + 1))
-done
+parallel_repos repos/*/
+failed=$((failed + parallel_failed))
 
 echo "=============================="
-printf "=== ${YELLOW}apps switch to main${NC} ===\n"
+printf "=== ${YELLOW}apps switch to main (parallel, -j %s)${NC} ===\n" "$JOBS"
 echo ""
 
-for d in apps/*/; do
-    [[ -e "$d/.git" ]] || continue
-    switch_to_main "$d" || failed=$((failed + 1))
-done
+parallel_repos apps/*/
+failed=$((failed + parallel_failed))
 
 if [[ "$failed" -eq 0 ]]; then
     printf "${GREEN}all repositories on main${NC}\n"
