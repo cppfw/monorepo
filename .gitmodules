@@ -134,3 +134,7 @@
 	path = repos/ruis-render-directx
 	url = ../ruis-render-directx
 	branch = main
+[submodule "repos/ruis-render-metal"]
+	path = repos/ruis-render-metal
+	url = ../ruis-render-metal
+	branch = main
