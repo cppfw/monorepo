@@ -19,11 +19,21 @@ fast-forward fails (e.g. a change would be overwritten), the repo is skipped.
 Usage: main.sh [options]
 Options:
   -h, --help       show this help and exit
-  -j, --jobs <n>   repositories to update in parallel (default: nproc)
+  -j, --jobs <n>   repositories to update in parallel (default: number of
+                   logical processors)
 EOF
 }
 
-JOBS="$(nproc 2>/dev/null || echo 4)"
+# Default worker count: macOS has no nproc(1), so use sysctl for the number
+# of logical processors; elsewhere use nproc(1), falling back to 4.
+if [[ "$(uname -s 2>/dev/null)" == "Darwin" ]]; then
+    JOBS="$(sysctl -n hw.logicalcpu 2>/dev/null || echo 4)"
+elif command -v nproc >/dev/null 2>&1; then
+    JOBS="$(nproc)"
+else
+    JOBS=4
+fi
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h|--help) usage; exit 0 ;;
