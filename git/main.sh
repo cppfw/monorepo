@@ -77,7 +77,16 @@ echo "=============================="
 printf "=== ${YELLOW}monorepo switch to main${NC} ===\n"
 echo ""
 
-switch_to_main "." || failed=$((failed + 1))
+if switch_to_main "."; then
+    if git submodule update --init; then
+        printf "  ${GREEN}submodules initialized${NC}\n"
+    else
+        printf "  ${RED}skipped (git submodule update --init failed)${NC}\n"
+        failed=$((failed + 1))
+    fi
+else
+    failed=$((failed + 1))
+fi
 
 echo "=============================="
 printf "=== ${YELLOW}repos switch to main${NC} ===\n"
