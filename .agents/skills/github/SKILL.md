@@ -11,7 +11,7 @@ Use the `gh` CLI to access GitHub (e.g. CI runs and job logs, releases, issues, 
 
 - Any changes must be made via Pull Request (PR).
 - When submitting a new issue assign it to `igagis` (e.g. `gh issue create ...` followed by `gh issue edit <number> --add-assignee igagis`).
-- When creating a PR for a corresponding GitHub issue, include "Fix #XX" in the PR description, where `XX` is the issue id. This makes GitHub close the issue automatically as soon as the PR is merged. The format of the string must be strictly followed (`Fix #XX`). It can be the first line of the description.
+- When creating a PR for a corresponding GitHub issue, add "Fix #XX" as the first line of the PR description, where `XX` is the issue id. This makes GitHub close the issue automatically as soon as the PR is merged. The format of the string must be strictly followed (`Fix #XX`).
 - Pushing can be done using `git` via ssh.
 - After creating a PR, give a direct link to that PR so that a user could click it.
 - When addressing any comments on a PR, always reply to those comments about what was done.
