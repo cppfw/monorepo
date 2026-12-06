@@ -10,6 +10,7 @@ Use the `gh` CLI to access GitHub (e.g. CI runs and job logs, releases, issues, 
 # Rules for making changes
 
 - Any changes must be made via Pull Request (PR).
+- Any newly submitted issues must be assigned to `igagis` (e.g. `gh issue create ...` followed by `gh issue edit <number> --add-assignee igagis`).
 - Pushing can be done using `git` via ssh.
 - After creating a PR, give a direct link to that PR so that a user could click it.
 - When addressing any comments on a PR, always reply to those comments about what was done.
