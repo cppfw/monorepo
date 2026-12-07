@@ -13,4 +13,5 @@ This is the monorepo for `cppfw` C++ framework.
 # instructions
 
 - After editing code, always rebuild everything (no specific target) and run tests without asking user for confirmation.
-- All changes must be made via Pull Request.
+- Before committing any changes use format skill.
+- If implementing something required some steering or additional information from user, document the friction in a file in `friction` directory.
