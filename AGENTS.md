@@ -14,4 +14,4 @@ This is the monorepo for `cppfw` C++ framework.
 
 - After editing code, always rebuild everything (no specific target) and run tests without asking user for confirmation.
 - Before committing any changes use format skill.
-- If implementing something required some steering or additional information from user, document the friction in a file in `friction` directory.
+- If implementing something required some research and was unobvious or caused incorrect behaviour or error at first and required further analysis, document the friction in a file in `friction` directory.
