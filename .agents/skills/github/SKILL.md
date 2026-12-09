@@ -15,6 +15,7 @@ Use the `gh` CLI to access GitHub (e.g. CI runs and job logs, releases, issues, 
 - Pushing can be done using `git` via ssh.
 - After creating a PR, give a direct link to that PR so that a user could click it.
 - When addressing any comments on a PR, always reply to those comments about what was done.
+- Do not resolve PR comments yourself, reviewer should do it if all is ok.
 - After creating a PR, invite `igagis` to review it and assign the PR to `igagis` using `gh`.
 - Once the PR CI is green, the PR can be merged using `gh`.
 - After the PR is merged, remove the PR branch (the local branch and the remote branch).
