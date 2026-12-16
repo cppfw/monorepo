@@ -19,3 +19,4 @@ Use the `gh` CLI to access GitHub (e.g. CI runs and job logs, releases, issues, 
 - After creating a PR, invite `igagis` to review it and assign the PR to `igagis` using `gh`.
 - Once the PR CI is green, the PR can be merged using `gh`.
 - After the PR is merged, remove the PR branch (the local branch and the remote branch).
+- When making a PR to a submodule of the monorepo, do not make a PR to bump the monorepo submodule pointer to the new commit.
