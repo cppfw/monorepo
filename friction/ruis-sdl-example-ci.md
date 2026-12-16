@@ -38,4 +38,19 @@ Task: implement cppfw/ruis-sdl-example#1 — configure CI builds for the example
 
 3. **The example repo has no `.gitignore`**, so the `out/` directory created by local
    `make` builds shows up as untracked; it had to be removed before committing to
-   avoid accidentally committing build artifacts.
+   avoid accidentally committing build artifacts. Even with that in mind, a later
+   `git add -A` re-committed `out/` and required a `git rm -r --cached out` +
+   `git commit --amend` + force-push to clean up. A `.gitignore` with `out/` should
+   be added to the example repo.
+
+4. **The vcpkg registry baseline in the reference setup (gagistech/calslog) was too
+   old for this example.** The review feedback said to model the vcpkg CI jobs on
+   calslog, whose `build/vcpkg/vcpkg-configuration.json` pins the cppfw registry
+   baseline to `1cd11f55...`. At that baseline the registry carries ruis 0.6.30 /
+   ruis-render-opengl 0.3.8, but the example uses `ruis::gui::is_dirty()` which was
+   added in ruis 0.6.33 (see point 2), so a vcpkg build against the old baseline
+   would not compile. The baseline had to be bumped to the latest `main` of
+   cppfw/vcpkg-repo (`1835f08d...`, ruis 0.6.33 / ruis-render-opengl 0.3.12).
+   Friction: the baseline is a manually pinned SHA with no automation keeping it in
+   sync with the latest released dependency versions; every example that adopts the
+   calslog vcpkg template has to check and bump it by hand.
