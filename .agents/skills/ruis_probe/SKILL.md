@@ -56,6 +56,23 @@ printf 'run{get_size{} get_position{}}' | ruis_probe --port 12555 -t 5
 The tool exits with a non-zero exit code on connection failure, timeout or
 malformed input, and reports errors on stderr, so it composes well in scripts.
 
+## Caveats
+
+- **Per-window commands must be wrapped in `for_window{index{N} ...}`.** Window
+  and GUI commands (`get_dims`, `set_dims`, mouse/key events, ...) are not
+  valid at the top level of `run{}`; sending them directly yields
+  `error{unknown_command}`. Example: `run{for_window{index{0} get_dims}}`.
+  App-level commands (`get_windows`, `quit`) do **not** need the wrapper.
+- **Only the first response is printed.** The client prints the first
+  `response{...}` block it receives and exits, closing the connection. If you
+  pipeline several `run{...}` blocks in one send, only the first response is
+  shown (the server still processes and answers the rest, but the output is
+  discarded when the client exits).
+- **Malformed tml resets the connection.** An unbalanced/malformed document is
+  not answered with an error document — the server resets the connection and
+  the client reports `connection closed by the server before the response was
+  received`. Check brace balance before sending.
+
 Read the probe documentation for details:
 
 - `repos/ruis/doc/probe.md` — core `ruis` probe documentation.
