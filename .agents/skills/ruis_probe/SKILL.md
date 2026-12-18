@@ -16,9 +16,12 @@ Use this skill when you need to control a ruis GUI application, i.e.:
 Send commands to the probe server using the **`ruis_probe`** client, a
 command line app in the `ruisapp` repo (source: `repos/ruisapp/src/probe/main.cpp`).
 
-It reads a tml document (expected to be a `run{...}` block) from stdin or from
-a file, sends it to the running ruisapp application with the probe server
-enabled, and prints the received `response{...}` tml document back to stdout.
+It reads a tml document from stdin or from a file and sends it to the running
+ruisapp application with the probe server enabled. The document may contain
+several top-level `run{...}` blocks: each block is sent separately, the client
+waits for the response to a block before sending the next one, and all
+received `response{...}` tml documents are printed back to stdout (one after
+another), after which the client exits.
 
 GUI applications usually run the `probe_server` only in **debug builds** (it is
 commonly compiled out with `#ifdef DEBUG` in release builds), and listen on port
@@ -46,6 +49,9 @@ Examples:
 # send a command to the default address, response printed to stdout:
 echo 'run{close{}}' | ruis_probe
 
+# send several blocks one by one; every response is printed:
+printf 'run{get_windows}run{get_windows}' | ruis_probe
+
 # read the commands from a file and connect to a remote host:
 ruis_probe 192.168.1.50:12555 -i probe.tml
 
@@ -63,15 +69,15 @@ malformed input, and reports errors on stderr, so it composes well in scripts.
   valid at the top level of `run{}`; sending them directly yields
   `error{unknown_command}`. Example: `run{for_window{index{0} get_dims}}`.
   App-level commands (`get_windows`, `quit`) do **not** need the wrapper.
-- **Only the first response is printed.** The client prints the first
-  `response{...}` block it receives and exits, closing the connection. If you
-  pipeline several `run{...}` blocks in one send, only the first response is
-  shown (the server still processes and answers the rest, but the output is
-  discarded when the client exits).
-- **Malformed tml resets the connection.** An unbalanced/malformed document is
-  not answered with an error document — the server resets the connection and
-  the client reports `connection closed by the server before the response was
-  received`. Check brace balance before sending.
+- **Several `run{...}` blocks are sent one by one.** The client waits for the
+  response to each block, prints it, and only then sends the next block, so
+  responses appear in the same order as the input blocks; the client exits
+  after the last response.
+- **Malformed tml is rejected by the client.** The client parses the input
+  before connecting, so an unbalanced/malformed document is reported on stderr
+  as `ruis_probe: error: malformed tml: ...` and the client exits with a
+  non-zero code without contacting the server. Check brace balance before
+  sending.
 
 Read the probe documentation for details:
 
