@@ -69,10 +69,6 @@ malformed input, and reports errors on stderr, so it composes well in scripts.
   valid at the top level of `run{}`; sending them directly yields
   `error{unknown_command}`. Example: `run{for_window{index{0} get_dims}}`.
   App-level commands (`get_windows`, `quit`) do **not** need the wrapper.
-- **Several `run{...}` blocks are sent one by one.** The client waits for the
-  response to each block, prints it, and only then sends the next block, so
-  responses appear in the same order as the input blocks; the client exits
-  after the last response.
 - **Malformed tml is rejected by the client.** The client parses the input
   before connecting, so an unbalanced/malformed document is reported on stderr
   as `ruis_probe: error: malformed tml: ...` and the client exits with a
