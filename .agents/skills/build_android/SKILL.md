@@ -42,6 +42,15 @@ adb install -r repos/<name>/build/android/app/build/outputs/apk/debug/app-debug.
 adb shell am start -n <applicationId>/<activity>
 ```
 
+- Always install with `adb install -r` (replace existing app): this updates the APK
+  in place and **preserves the app's data** (logs, settings, etc.).
+- **Never uninstall the previously installed app** — uninstalling destroys all
+  app data. If the install fails for any reason (e.g. the existing installation
+  is signed with a different key), do not work around it by uninstalling;
+  stop and ask the user first. Before any destructive step, data of debuggable
+  packages can be exported via
+  `adb exec-out run-as <pkg> tar -c -C /data/data/<pkg> .`.
+
 For `ruisapp` the component is
 `io.github.cppfw.ruisapp_test_app/io.github.cppfw.ruisapp.RuisappActivity`
 (`applicationId` is in `app/build.gradle`, activity comes from the library's manifest; the
