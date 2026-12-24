@@ -69,6 +69,15 @@ malformed input, and reports errors on stderr, so it composes well in scripts.
   valid at the top level of `run{}`; sending them directly yields
   `error{unknown_command}`. Example: `run{for_window{index{0} get_dims}}`.
   App-level commands (`get_windows`, `quit`) do **not** need the wrapper.
+- **`for_window{}` forwards exactly one command.** Only the command immediately
+  after `index{N}` is forwarded to the window's GUI; any further sibling commands
+  inside the same `for_window{}` block are silently dropped (no error is
+  reported). A top-level `run{}` block, in contrast, executes all of its children
+  in order. So to send several GUI commands, either use several `for_window{}`
+  blocks in one `run{}` (`run{for_window{index{0} A} for_window{index{0} B}}`)
+  or several `run{}` blocks. In particular, a mouse click must be sent as two
+  separate commands (press and release) — bundling both into a single
+  `for_window{}` block silently drops the release.
 - **Malformed tml is rejected by the client.** The client parses the input
   before connecting, so an unbalanced/malformed document is reported on stderr
   as `ruis_probe: error: malformed tml: ...` and the client exits with a
